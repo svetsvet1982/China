@@ -8,7 +8,7 @@ season, work = sys.argv[1], sys.argv[2]
 files = sorted(glob.glob(f'{season}/第*.md'))
 titles, index = [], {}
 num, name = re.match(r'S(\d+)_(.+)', os.path.basename(os.path.normpath(season))).groups()
-ko = {'双层账本': '이중 장부', '培训': '교육'}[name]
+ko = {'双层账本': '이중 장부', '培训': '교육', '一带一路': '일대일로'}[name]
 for n, f in enumerate(files, 1):
     t = open(f, encoding='utf-8').read()
     titles.append((t.split('\n')[0].lstrip('# ').strip(), os.path.basename(f)))
