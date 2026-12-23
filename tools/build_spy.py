@@ -7,6 +7,8 @@ from pypinyin import lazy_pinyin
 season, work = sys.argv[1], sys.argv[2]
 files = sorted(glob.glob(f'{season}/第*.md'))
 titles, index = [], {}
+num, name = re.match(r'S(\d+)_(.+)', os.path.basename(os.path.normpath(season))).groups()
+ko = {'双层账本': '이중 장부', '培训': '교육'}[name]
 for n, f in enumerate(files, 1):
     t = open(f, encoding='utf-8').read()
     titles.append((t.split('\n')[0].lstrip('# ').strip(), os.path.basename(f)))
@@ -17,25 +19,25 @@ for n, f in enumerate(files, 1):
         index.setdefault(word, [c[1], c[2], []])[2].append(n)
 
 key = lambda w: (''.join(lazy_pinyin(w)).lower(), w)
-out, letter = ['# 시즌 1 핵심 표현 A–Z 색인', ''], None
+out, letter = [f'# 시즌 {num} 핵심 표현 A–Z 색인', ''], None
 for w in sorted(index, key=key):
     first = re.sub('[^a-z]', '', key(w)[0])[:1].upper() or '#'
     if first != letter:
         letter = first
         out += ['', f'## {letter}', '', '| 표현 | 병음 | 뜻 | 화 |', '|---|---|---|---|']
-    py, ko, eps = index[w]
-    out.append(f'| {w} | {py} | {ko} | {", ".join(map(str, sorted(set(eps))))} |')
+    py, mean, eps = index[w]
+    out.append(f'| {w} | {py} | {mean} | {", ".join(map(str, sorted(set(eps))))} |')
 open(f'{season}/색인_A-Z.md', 'w', encoding='utf-8').write('\n'.join(out) + '\n')
 
-toc = ['# 시즌 1 《双层账本》 (이중 장부)', '',
-       '정치·첩보 스릴러 낭독 학습 시리즈 · 15화 · 난이도 A2 중심 · 대사마다 한국어 번역', '',
+toc = [f'# 시즌 {num} 《{name}》 ({ko})', '',
+       '정치·첩보 스릴러 낭독 학습 시리즈 · 15화 · 난이도 A2~B1 · 대사마다 한국어 번역', '',
        '모든 인물·기관·사건은 허구입니다.', '', '## 낭독 순서',
        '1. 장면 하나를 번역을 보며 뜻을 확인한다.',
        '2. 중국어만 보고 소리 내어 두 번 읽는다.',
        '3. 한국어만 보고 중국어로 말해 본다.',
        '4. 화 끝의 따라 말하기와 역할 바꿔 말하기를 한다.', '', '## 목차']
 toc += [f'- [{t}]({f})' for t, f in titles]
-toc += ['', '- [핵심 표현 A–Z 색인](색인_A-Z.md)', '- [설정집 (뒤 내용 누설 주의)](_설정집.md)', '- [PDF](双层账本_S1.pdf)']
+toc += ['', '- [핵심 표현 A–Z 색인](색인_A-Z.md)', '- [설정집 (뒤 내용 누설 주의)](_설정집.md)', f'- [PDF]({name}_S{num}.pdf)']
 open(f'{season}/README.md', 'w', encoding='utf-8').write('\n'.join(toc) + '\n')
 
 CSS = """@page{size:A4}
@@ -53,11 +55,11 @@ def sec(path):
     return '<section class="ep">' + markdown.markdown(t, extensions=['tables']) + '</section>'
 html = ('<!doctype html><meta charset="utf-8"><style>' + CSS + '</style>'
         + ''.join(sec(f) for f in [f'{season}/README.md'] + files + [f'{season}/색인_A-Z.md']))
-open(f'{work}/s1.html', 'w', encoding='utf-8').write(html)
+open(f'{work}/season.html', 'w', encoding='utf-8').write(html)
 js = """const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();
 await p.goto('file://'+process.argv[1],{waitUntil:'load',timeout:120000});
 await p.pdf({path:process.argv[2],format:'A4',printBackground:true,displayHeaderFooter:true,headerTemplate:'<div></div>',
 footerTemplate:'<div style="font-size:8px;width:100%;text-align:center;color:#888"><span class="pageNumber"></span> / <span class="totalPages"></span></div>',
 margin:{top:'16mm',bottom:'18mm',left:'15mm',right:'15mm'}});await b.close();})();"""
-subprocess.run(['node', '-e', js, os.path.abspath(f'{work}/s1.html'), os.path.abspath(f'{season}/双层账本_S1.pdf')], check=True)
+subprocess.run(['node', '-e', js, os.path.abspath(f'{work}/season.html'), os.path.abspath(f'{season}/{name}_S{num}.pdf')], check=True)
 print('episodes', len(files), 'expressions', len(index))
